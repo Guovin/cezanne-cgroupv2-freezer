@@ -1,4 +1,5 @@
 """Integration against a temporary procfs/cgroup model. No root, no phone needed."""
+import re
 import os,sys,subprocess,shutil,tempfile
 from pathlib import Path
 mksh=shutil.which('mksh')
@@ -389,7 +390,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
    (pro/'uptime').write_text('720.57 150\n')
    a=subprocess.run([str(mksh),str(t/'run.sh'),arg],env=dict(os.environ,case=case),capture_output=True,text=True,timeout=70)
    print(case,arg,a.returncode,a.stderr.strip()[-120:])
-   assert 'secret' not in a.stdout and 'pid=99' not in a.stdout
+   assert 'secret' not in a.stdout and not re.search(r'pid=99(?![0-9])', a.stdout)
 
    return a
 
@@ -403,7 +404,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
    import time
    oldscript=t/'live-rc5.4.sh'
    oldscript.write_text(f'while [ ! -e "{t}/stop.fake-id" ]; do sleep 0.1; done; echo "EXIT rc=0"\n')
-   x=x.replace('nohup /system/bin/sh "$D/live-v1.0.0-beta.1.sh"', 'nohup '+str(mksh)+' "$D/live-v1.0.0-beta.1.sh"')
+   x=x.replace('nohup /system/bin/sh "$0"', 'nohup '+str(mksh)+' "$0"')
    x=x.replace('mkdir "$D/lock.', 'command mkdir "$D/lock.').replace('rmdir "$D/lock.', 'command rmdir "$D/lock.')
    x=x.replace('    sleep 1\n    if ! kill','    command sleep 1\n    if ! kill').replace('      sleep 1\n    done\n    tail -5','      command sleep 1\n    done\n    tail -5')
    x=x.replace(str(pro)+'/$worker/fd/1','/proc/$worker/fd/1').replace(str(pro)+'/$worker/cmdline','/proc/$worker/cmdline')
@@ -411,7 +412,6 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
    x=x.replace('  pause_for_events\n','  echo "$((720+round*12)).57 1" > '+str(pro)+'/uptime\n')
    x=x.replace('     sleep 1\n   done\n   echo "INACTIVE', '     command sleep 1\n   done\n   echo "INACTIVE')
    (t/'run.sh').write_text(x)
-   (t/'live-v1.0.0-beta.1.sh').write_text(x)
    logfile=t/'run.fake-id.log'
    with logfile.open('a') as fd:
     previous=subprocess.Popen([mksh,str(oldscript),'worker'],stdout=fd)
@@ -423,7 +423,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
       assert a.returncode!=0 and 'Bad PID view' in a.stderr and not (t/'stop.fake-id').exists() and previous.poll() is None
       print('HANDOFF bad view retained RC5.2 PASS')
       return
-     assert a.returncode==0 and 'RC5.4_STOPPED' in a.stdout and 'BRIDGE_READY v1.0.0-beta.1' in a.stdout
+     assert a.returncode==0 and 'RC5.4_STOPPED' in a.stdout and 'BRIDGE_READY v1.0.0-beta.1' in logfile.read_text()
      previous.wait(timeout=5)
      assert 'ALREADY_ACTIVE v1.0.0-beta.1' in run('start').stdout
      for _ in range(60):
@@ -432,7 +432,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
      assert 'INACTIVE' in run('stop').stdout
      result=logfile.read_text()
      assert 'PREFLIGHT_DEFER com.coolapk.market' in result and 'AUTO_READY com.pupumall.customer main=8974 count=1' in result and 'JOIN pid=44 ' not in result and 'JOIN pid=8997 ' not in result and 'JOIN pid=9445 ' not in result,result
-     print('HANDOFF RC5.2 stale PID + Pupu PASS')
+     print('HANDOFF RC5.4 stale PID + Pupu PASS')
     finally:
      if previous.poll() is None:
       previous.terminate()

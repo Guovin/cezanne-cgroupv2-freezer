@@ -13,4 +13,5 @@ test: all
 	mksh -n apm/service.sh
 	strings dist/*.kpm | grep -Fx version=1.0.0-beta.1
 	unzip -p dist/*.zip module.prop | grep -Fx version=1.0.0-beta.1
+	python3 tests/upgrade.py
 	python3 tests/integration.py widget r6 beta wrongver

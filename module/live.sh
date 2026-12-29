@@ -88,8 +88,11 @@ else
     if writer "$mark" "$log"; then
       args0=$(tr '\000' '\n' < "/proc/$worker/cmdline") || fail "Worker identity"
       case "$args0" in
-        *"$D/live-v1.0.0-beta.1.sh
+        *"$0
 worker") echo "ALREADY_ACTIVE v1.0.0-beta.1 pid=$worker"; exit 0 ;;
+        *"$D/live-v1.0.0-beta.1.sh
+worker"|*"$D/live-sha256-"*.sh"
+worker") handoff=$worker; from=previous; echo "Previous build found, preflight first" ;;
         *"$D/live-rc5.6.sh
 worker") handoff=$worker; from=RC5.6; echo "RC5.6_FOUND pid=$worker, preflight first" ;;
         *"$D/live-rc5.5.sh
@@ -991,7 +994,7 @@ if [ "$action" != worker ]; then
   if [ "$manual" = 1 ]; then : > "$D/confirmed.$boot" || fail "Confirmation record"; fi
   if [ -f "$log" ]; then mv "$log" "$D/previous.log" || fail "Log rotation"; fi
   echo "Starting background worker"
-  nohup /system/bin/sh "$D/live-v1.0.0-beta.1.sh" worker "$@" </dev/null >"$log" 2>&1 &
+  nohup /system/bin/sh "$0" worker "$@" </dev/null >"$log" 2>&1 &
   child=$!
   n=0
   while [ "$n" -lt 20 ]; do
