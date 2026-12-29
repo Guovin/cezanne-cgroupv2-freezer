@@ -1,0 +1,4 @@
+Upstream KPM copyright (C) 2024 bmax121 and lzghzr. Retain original SPDX notices.
+lzghzr/APatch_kpm 9cef497deb55e80cc39355e637baa2a83ea29898
+bmax121/KernelPatch 043c0c3bae68ddc6f2894b4e483d8f54cb85d112 (build subset, see KernelPatch/LICENSE)
+Govin maintains the cezanne adaptation and PID bridge. New project code under GPL-2.0-or-later. Each third-party file retains its own terms.

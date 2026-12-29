@@ -1,0 +1,13 @@
+/dist/
+/module/cfscan
+/module/cfwait4
+/module/app5.sh
+/src/cfdetail.c
+__pycache__/
+*.img
+*.kpm
+*.zip
+*.apk
+*.log
+Image
+.env
