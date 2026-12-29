@@ -6,8 +6,11 @@ all:
 	python3 package.py
 	cd dist && sha256sum *.kpm *.zip *.sh > SHA256SUMS
 test: all
-	mksh -n dist/cf-auto-rc5.6.sh
+	mksh -n dist/cf-auto-v1.0.0-beta.1.sh
 	mksh -n module/live.sh
 	strings dist/*.kpm | grep -x author=Govin
 	unzip -p dist/*.zip module.prop | grep -x author=Govin
-	python3 tests/integration.py widget r6
+	mksh -n apm/service.sh
+	strings dist/*.kpm | grep -Fx version=1.0.0-beta.1
+	unzip -p dist/*.zip module.prop | grep -Fx version=1.0.0-beta.1
+	python3 tests/integration.py widget r6 beta wrongver

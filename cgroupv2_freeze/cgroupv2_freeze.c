@@ -630,7 +630,7 @@ static long inline_hook_init(const char* args, const char* event, void* __user r
   __atomic_store_n(&cfv2_hooks_ready, true, __ATOMIC_RELEASE);
 #ifdef CONFIG_CFV2_CEZANNE
   logkm("cezanne: freezer active for new groups; reboot to remove\n");
-  logkm("cezanne.6: V2 sigwait return active; no automatic mount changes\n");
+  logkm("1.0.0-beta.1: V2 sigwait return active; no automatic mount changes\n");
 #else
   cfv2_arm_uid_mount(event);
 #endif

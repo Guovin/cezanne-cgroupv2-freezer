@@ -1,6 +1,6 @@
 id=cezanne_cf_auto
-name=CFreezer V2 bridge - cezanne R6
-version=1.0-rc5.6
-versionCode=110
+name=Cgroup V2 Freezer Bridge - Cezanne
+version=1.0.0-beta.1
+versionCode=111
 author=Govin
-description=cezanne KP 0.13.3 only. Detect R6, prepare user 0 app PID groups. CFreezer controls freezing. Live system_server access to cgroup_bpf until reboot. No KPM loader.
+description=cezanne KP 0.13.3 only. Detect beta.1 or R6, prepare user 0 app PID groups. CFreezer controls freezing. Live system_server access to cgroup_bpf until reboot. No KPM loader.

@@ -5,7 +5,7 @@ mksh=shutil.which('mksh')
 assert mksh
 s=Path('module/live.sh').read_text().replace('/system/bin/cmd package','pm').replace('/system/bin/pm list','pm list').replace('/data/adb/cezanne_cf_auto_v1','/data/adb/modules/cezanne_cf_trial').replace('row=$("$D/cfscan" "$@")','row=$("$D/cfscan")').replace('start_events\necho','fallback=1\necho').replace('  pause_for_events\ndone','  if [ "$round" -ge 6 ]; then break; fi\n  pause_for_events\ndone')
 tests=[('widget','AUTO_READY com.jingdong.app.mall main=none count=1 joins=1'),('extra','AUTO_READY org.example.reader'),('good','AUTO_READY com.sina.weibo'),('ime','eligible=2'),('shared','eligible=2'),('conflict','Unrecognized existing'),('foreign','Unexpected group'),('relaunch','GC_OK uid=10268'),('hold','WAIT_THAW com.sina.weibo'),('late','AUTO_READY com.sina.weibo main=61 count=3')]
-more=[('r6','R6_VERIFIED'),('wrongver','Unexpected freezer version'),('notr5','R6 not detected'),('noevent','No live freezer'),('jark','Disable JARK'),('permissive','Enforcing'),('ignored','verification failed'),('loadfail','live load failed'),('noinit','Native scan rc=11')]
+more=[('beta','BETA1_VERIFIED'),('r6','R6_VERIFIED'),('wrongver','Unexpected freezer version'),('notr5','R6 not detected'),('noevent','No live freezer'),('jark','Disable JARK'),('permissive','Enforcing'),('ignored','verification failed'),('loadfail','live load failed'),('noinit','Native scan rc=11')]
 
 pupu_cases=['pupu_startup','pupu_still','pupu_young','pupu','pupu_reverse','pupu_single','pupu_independent','pupu_unknown','pupu_cred','pupu_foreign','pupu_badparent','pupu_orphan','pupu_shared','pupu_label','pupu_reused','pupu_otherapp']
 reuse_cases=['reuse_partial','reuse_gone','reuse_identity','reuse_unknown','reuse_foreign','reuse_mixed','reuse_pin','reuse_recovered','reuse_badview','reuse_subtree','reuse_recycled','reuse_sibling']
@@ -303,8 +303,8 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
    (r/'cmdline').write_bytes(b'com.jingdong.app.mall:widgetProcess\x00' if case=='widget' else b'org.example.reader\x00')
    (r/'cgroup').write_text('0::/\n')
   x=x.replace('if [ "$round" = 3 ]; then echo', 'if false; then echo').replace('elif [ "$1" -ge 3 ]; then','elif [ "$1" -ge 1 ]; then echo "$((720+round*40)).57 1" > '+str(pro)+'/uptime')
-  if case in ['r6','wrongver']:
-    x=x.replace('  echo 0 > "$1/cgroup.freeze"', '  echo '+('1.1.0-cezanne.6' if case=='r6' else 'invalid')+' > "$1/cgroup.cezanne"\n  echo 0 > "$1/cgroup.freeze"').replace('in events procs stat freeze;', 'in events procs stat freeze cezanne;')
+  if case in ['beta','r6','wrongver']:
+    x=x.replace('  echo 0 > "$1/cgroup.freeze"', '  echo '+('1.1.0-cezanne.6' if case=='r6' else '1.0.0-beta.1' if case=='beta' else 'invalid')+' > "$1/cgroup.cezanne"\n  echo 0 > "$1/cgroup.freeze"').replace('in events procs stat freeze;', 'in events procs stat freeze cezanne;')
   x=x.replace('old='+str(t)+'\n','old='+str(t/'old')+'\n')
   if case in pupu_cases+reuse_cases:
    pkg='org.example.different' if case=='pupu_otherapp' else 'com.pupumall.customer'
@@ -397,13 +397,13 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
   (pro/'sys/kernel/random').mkdir(parents=True)
   (pro/'sys/kernel/random/boot_id').write_text('fake-id\n')
   if case=='consumed': (t/'confirmed.fake-id').touch()
-  if case not in ['r6','wrongver','notr5']:(t/'confirmed.fake-id').write_text('1\n')
+  if case not in ['beta','r6','wrongver','notr5']:(t/'confirmed.fake-id').write_text('1\n')
   (t/'run.fake-id.log').touch()
   if os.environ.get('HANDOFF_TEST')=='1' and case in ('reuse_badview','reuse_identity'):
    import time
    oldscript=t/'live-rc5.4.sh'
    oldscript.write_text(f'while [ ! -e "{t}/stop.fake-id" ]; do sleep 0.1; done; echo "EXIT rc=0"\n')
-   x=x.replace('nohup /system/bin/sh "$D/live-rc5.6.sh"', 'nohup '+str(mksh)+' "$D/live-rc5.6.sh"')
+   x=x.replace('nohup /system/bin/sh "$D/live-v1.0.0-beta.1.sh"', 'nohup '+str(mksh)+' "$D/live-v1.0.0-beta.1.sh"')
    x=x.replace('mkdir "$D/lock.', 'command mkdir "$D/lock.').replace('rmdir "$D/lock.', 'command rmdir "$D/lock.')
    x=x.replace('    sleep 1\n    if ! kill','    command sleep 1\n    if ! kill').replace('      sleep 1\n    done\n    tail -5','      command sleep 1\n    done\n    tail -5')
    x=x.replace(str(pro)+'/$worker/fd/1','/proc/$worker/fd/1').replace(str(pro)+'/$worker/cmdline','/proc/$worker/cmdline')
@@ -411,7 +411,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
    x=x.replace('  pause_for_events\n','  echo "$((720+round*12)).57 1" > '+str(pro)+'/uptime\n')
    x=x.replace('     sleep 1\n   done\n   echo "INACTIVE', '     command sleep 1\n   done\n   echo "INACTIVE')
    (t/'run.sh').write_text(x)
-   (t/'live-rc5.6.sh').write_text(x)
+   (t/'live-v1.0.0-beta.1.sh').write_text(x)
    logfile=t/'run.fake-id.log'
    with logfile.open('a') as fd:
     previous=subprocess.Popen([mksh,str(oldscript),'worker'],stdout=fd)
@@ -423,9 +423,9 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
       assert a.returncode!=0 and 'Bad PID view' in a.stderr and not (t/'stop.fake-id').exists() and previous.poll() is None
       print('HANDOFF bad view retained RC5.2 PASS')
       return
-     assert a.returncode==0 and 'RC5.4_STOPPED' in a.stdout and 'BRIDGE_READY RC5.6' in a.stdout
+     assert a.returncode==0 and 'RC5.4_STOPPED' in a.stdout and 'BRIDGE_READY v1.0.0-beta.1' in a.stdout
      previous.wait(timeout=5)
-     assert 'ALREADY_ACTIVE RC5.6' in run('start').stdout
+     assert 'ALREADY_ACTIVE v1.0.0-beta.1' in run('start').stdout
      for _ in range(60):
       if 'AUTO_READY com.pupumall.customer' in logfile.read_text():break
       time.sleep(0.25)
@@ -501,7 +501,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
    return
   if (case,expect) in more:
    assert expect in a.stdout+a.stderr,(case,a.stdout,a.stderr)
-   if case=='r6':assert a.returncode==0 and 'AUTO_READY com.sina.weibo' in a.stdout
+   if case in ('beta','r6'):assert a.returncode==0 and 'AUTO_READY com.sina.weibo' in a.stdout
    else:assert a.returncode!=0
   else:
    assert expect in a.stdout+a.stderr,(case,a.stdout,a.stderr)

@@ -1,4 +1,4 @@
-MYKPM_VERSION := 1.1.0
+MYKPM_VERSION := 1.0.0-beta.1
 
 ifndef KP_DIR
     KP_DIR = ../KernelPatch
@@ -26,13 +26,13 @@ layout := $(LAYOUT_DIR)/$(notdir $(kpm))_baselines.kpm.json
 layout_asm := $(OUT_DIR)/out/kpm-layout.S
 
 .PHONY: cezanne
-cezanne: $(kpm)_cezanne_6.kpm
+cezanne: $(OUT_DIR)/cezanne-freezer-kpm-v$(MYKPM_VERSION).kpm
 
-$(kpm)_cezanne_6.kpm: $(objs) $(headers) cezanne.h cezanne_events.h Makefile $(KPM_TOOLCHAIN_MK)
+$(OUT_DIR)/cezanne-freezer-kpm-v$(MYKPM_VERSION).kpm: $(objs) $(headers) cezanne.h cezanne_events.h Makefile $(KPM_TOOLCHAIN_MK)
 	@mkdir -p "$(OUT_DIR)"
 	# KP 0.13.3 rejected PREL32 in .eh_frame on this handset. GCC can emit
 	# synchronous tables even with -fno-asynchronous-unwind-tables.
-	$(CC) $(CFLAGS) -fno-unwind-tables -DMODULE_CEZ_VERSION=\"$(MYKPM_VERSION)-cezanne.6\" -DCONFIG_KPM_BASELINES -DCONFIG_CFV2_CEZANNE -Werror $(CFLAG) $(INCLUDE_FLAGS) $(filter-out cfv2_uid_mount.c,$(objs)) -r -o "$@"
+	$(CC) $(CFLAGS) -fno-unwind-tables -DMODULE_CEZ_VERSION=\"$(MYKPM_VERSION)\" -DCONFIG_KPM_BASELINES -DCONFIG_CFV2_CEZANNE -Werror $(CFLAG) $(INCLUDE_FLAGS) $(filter-out cfv2_uid_mount.c,$(objs)) -r -o "$@"
 	@report=$$(LC_ALL=C $(GCC_PREFIX)readelf -SWr "$@") || exit 1; \
 	if printf '%s\n' "$$report" | grep -Eq '[.]eh_frame|R_AARCH64_PREL32'; then \
 	    echo 'cezanne: unsupported unwind table or PREL32 relocation' >&2; exit 1; \

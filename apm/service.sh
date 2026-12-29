@@ -19,7 +19,7 @@ until [ "$(getprop sys.boot_completed)" = 1 ]; do
   [ "$n" -lt 120 ] || { echo "BOOT_TIMEOUT"; exit 1; }
   sleep 2
 done
-echo "WAIT_R6 600s. Load R6 once in APatch if not embedded."
+echo "WAIT_KPM 600s. Load KPM once in APatch if not embedded."
 n=0
 probe=/dev/cg2_bpf/cfv2_version_$$
 while [ "$n" -lt 60 ]; do
@@ -29,14 +29,14 @@ while [ "$n" -lt 60 ]; do
     ver=
     if [ -f "$probe/cgroup.cezanne" ]; then read -r ver < "$probe/cgroup.cezanne"; fi
     rmdir "$probe" || { echo "PROBE_CLEANUP_FAILED"; exit 1; }
-    if [ "$ver" = 1.1.0-cezanne.6 ]; then
+    if [ "$ver" = 1.0.0-beta.1 ] || [ "$ver" = 1.1.0-cezanne.6 ]; then
       enabled || exit 0
-      echo R6_DETECTED
+      echo KPM_DETECTED $ver
       exec /system/bin/sh "$M/cf-auto.sh" start
     fi
   fi
   n=$((n+1))
-  if [ "$((n%6))" -eq 0 ]; then echo "WAIT_R6 attempts=$n"; fi
+  if [ "$((n%6))" -eq 0 ]; then echo "WAIT_KPM attempts=$n"; fi
   sleep 10
 done
-echo "TIMEOUT. If R6 is now loaded run sh $M/cf-auto.sh start"
+echo "TIMEOUT. If KPM is now loaded run sh $M/cf-auto.sh start"
