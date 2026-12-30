@@ -1,3 +1,9 @@
+// Only the host simulator can override the existing device filter.
+#if defined(HOST_TEST) && defined(TEST_IMAGE_INDEX)
+#define IMAGE_INDEX TEST_IMAGE_INDEX
+#else
+#define IMAGE_INDEX 219
+#endif
 // Read-only UID census for PackageManager census. Args are UID:package, no writable files.
 // Output UID, PID, starttime, safe argv0 or fixed reason code, and a final sentinel. Not an authorization check.
 #ifdef HOST_TEST
@@ -161,7 +167,7 @@ static int scan(long argc, char **argv) {
             else if(zombie)tag="!zombie";
             else {
                 int bytes=readone(dir,path,v);
-                tag=classify(v,bytes,names[idx],idx==219 && match(names[idx],"com.sina.weibo") && !names[idx][sizeof("com.sina.weibo")-1]);
+                tag=classify(v,bytes,names[idx],idx==IMAGE_INDEX && match(names[idx],"com.sina.weibo") && !names[idx][sizeof("com.sina.weibo")-1]);
             }
             out[j++]=' ';
             while(*tag)out[j++]=*tag++;

@@ -5,7 +5,7 @@ from pathlib import Path
 mksh=shutil.which('mksh')
 assert mksh
 s=Path('module/live.sh').read_text().replace('/system/bin/cmd package','pm').replace('/system/bin/pm list','pm list').replace('/data/adb/cezanne_cf_auto_v1','/data/adb/modules/cezanne_cf_trial').replace('row=$("$D/cfscan" "$@")','row=$("$D/cfscan")').replace('start_events\necho','fallback=1\necho').replace('  pause_for_events\ndone','  if [ "$round" -ge 6 ]; then break; fi\n  pause_for_events\ndone')
-tests=[('widget','AUTO_READY com.jingdong.app.mall main=none count=1 joins=1'),('extra','AUTO_READY org.example.reader'),('good','AUTO_READY com.sina.weibo'),('ime','eligible=2'),('shared','eligible=2'),('conflict','Unrecognized existing'),('foreign','Unexpected group'),('relaunch','GC_OK uid=10268'),('hold','WAIT_THAW com.sina.weibo'),('late','AUTO_READY com.sina.weibo main=61 count=3')]
+tests=[('widget','AUTO_READY org.example.store main=none count=1 joins=1'),('extra','AUTO_READY org.example.reader'),('good','AUTO_READY com.sina.weibo'),('ime','eligible=2'),('shared','eligible=2'),('conflict','Unrecognized existing'),('foreign','Unexpected group'),('relaunch','GC_OK uid=12001'),('hold','WAIT_THAW com.sina.weibo'),('late','AUTO_READY com.sina.weibo main=61 count=3')]
 more=[('beta','BETA1_VERIFIED'),('r6','R6_VERIFIED'),('wrongver','Unexpected freezer version'),('notr5','R6 not detected'),('noevent','No live freezer'),('jark','Disable JARK'),('permissive','Enforcing'),('ignored','verification failed'),('loadfail','live load failed'),('noinit','Native scan rc=11')]
 
 pupu_cases=['pupu_startup','pupu_still','pupu_young','pupu','pupu_reverse','pupu_single','pupu_independent','pupu_unknown','pupu_cred','pupu_foreign','pupu_badparent','pupu_orphan','pupu_shared','pupu_label','pupu_reused','pupu_otherapp']
@@ -22,12 +22,12 @@ def run_case(case,expect,scanner,tmp):
   if case=='jark':(t/'jark').mkdir()
   
   (pro/'self/mounts').write_text(f'x {root} cgroup2 rw\nx {view} tmpfs rw\nx {view}/freezer cgroup rw\nx {view}/memory cgroup rw\n')
-  (pro/'44/status').write_text('Uid:\t10268\t10268\t10268\t10268\n')
+  (pro/'44/status').write_text('Uid:\t12001\t12001\t12001\t12001\n')
   (pro/'44/task/71').mkdir(parents=True)
   (pro/'44/task/71/comm').write_text('Signal Catcher\n')
   (pro/'44/task/71/syscall').write_text('137 HIDDEN_ARGUMENT\n')
   (pro/'44/task/71/wchan').write_text('do_sigtimedwait')
-  (pro/'44/cmdline').write_bytes(b'com.coolapk.market\x00param')
+  (pro/'44/cmdline').write_bytes(b'org.example.market\x00param')
   (pro/'44/stat').write_text('44 (app txt) S '+'0 '*18+'321 0 0\n')
   (pro/'44/cgroup').write_text('0::/\n')
   if case!='hidden':
@@ -36,19 +36,19 @@ def run_case(case,expect,scanner,tmp):
    sv=Path(str(ss)+str(view));sv.mkdir(parents=True)
   (pro/'uptime').write_text('720.57 150\n')
   (pro/'49').mkdir()
-  (pro/'49/status').write_text('Uid:\t10268\t10268\t10268\t10268\n')
-  (pro/'49/cmdline').write_bytes(b'com.coolapk.market:srv\x00')
+  (pro/'49/status').write_text('Uid:\t12001\t12001\t12001\t12001\n')
+  (pro/'49/cmdline').write_bytes(b'org.example.market:srv\x00')
   if case=='absent': (pro/'44/cmdline').write_bytes(b'other\x00')
-  if case=='multi': (pro/'49/cmdline').write_bytes(b'com.coolapk.market\x00')
+  if case=='multi': (pro/'49/cmdline').write_bytes(b'org.example.market\x00')
   if case=='conflict':
-   parent=root/'uid_10268'
+   parent=root/'uid_12001'
    for a in (parent,parent/'pid_43'):
     a.mkdir()
     (a/'cgroup.stat').write_text('nr_descendants 0\n')
     (a/'cgroup.freeze').write_text('0\n')
     (a/'cgroup.events').write_text('populated %d\nfrozen 0\n'%(case=='busy'))
     (a/'cgroup.procs').touch()
-   (view/'uid_10268').symlink_to(parent)
+   (view/'uid_12001').symlink_to(parent)
   se=t/'sysfs'
   for obj,idx,permissions in [('dir',14,{'search':21}),('file',12,{'read':2,'write':3,'getattr':5,'open':20})]:
    path=se/'class'/obj
@@ -82,7 +82,7 @@ sleep() {
 }
 id() { echo 0; }
 uname() { echo 4.14.186-gbc682460573f; }
-pm() { echo 'package:com.coolapk.market uid:10268'; if [ "$case" = shared ]; then echo 'package:test.other uid:10268'; fi; }
+pm() { echo 'package:org.example.market uid:12001'; if [ "$case" = shared ]; then echo 'package:test.other uid:12001'; fi; }
 pidof() { if [ "$1" = system_server ]; then echo 55; else echo 44; fi; }
 chown() { [ "$case" != owner ]; }
 chmod() { :; }
@@ -114,8 +114,8 @@ rmdir() { if [ "$1" != "$aliasdir" ]; then for f in events procs stat freeze; do
   if case=='unknown':(pro/'49/cmdline').write_bytes(b'com.fake\x00')
   if case=='single':(pro/'49/status').unlink()
   if case=='foreign':(pro/'49/cgroup').write_text('0::/bad\n')
-  if case=='baduid':(pro/'49/status').write_text("Uid: 10268 1000 10268 10268\n")
-  if case=='nobind':(view/'uid_10268').unlink()
+  if case=='baduid':(pro/'49/status').write_text("Uid: 12001 1000 12001 12001\n")
+  if case=='nobind':(view/'uid_12001').unlink()
   if case=='race':x=x.replace('command mkdir "$1" || return 1','command mkdir "$1" || return 1\n [ "${pid-}" != 49 ] || echo "49 (new) S '+'0 '*18+'9999 1" > '+str(pro)+'/49/stat')
   x=x.replace('    confirm_move',r"""
     echo "0::$rel" > "PRO/$pid/cgroup"
@@ -123,7 +123,7 @@ rmdir() { if [ "$1" != "$aliasdir" ]; then for f in events procs stat freeze; do
     printf 'populated 1\nfrozen 0\n' > "$parent/cgroup.events"
     confirm_move""".replace('PRO/',str(pro)+'/'))
   x=x.replace("set -uf",r"""
-logcat() { echo "otherpkg pid=99 confirmed=0/1 wrote=true rollback=complete"; echo "CFreezer com.coolapk.market pid=49(V2/UNVERIFIABLE) confirmed=1/2 foo=secret rollback=complete"; }
+logcat() { echo "otherpkg pid=99 confirmed=0/1 wrote=true rollback=complete"; echo "CFreezer org.example.market pid=49(V2/UNVERIFIABLE) confirmed=1/2 foo=secret rollback=complete"; }
 sleep() {
   tm=$((72057+i*40))
   if { [ "$i" -eq 9 ] && [ "$case" = gap ]; }; then tm=$((tm+12000)); fi
@@ -149,7 +149,7 @@ sleep() {
 }
 set -uf""".replace('PRO/',str(pro)+'/'))
 
-  parent=root/'uid_10268'
+  parent=root/'uid_12001'
   if case=='disabled':(t/'disable').touch()
   x=x.replace('/data/adb/modules/cezanne_cf_trial',str(t))
   if case!='running':
@@ -187,7 +187,7 @@ sleep() {
     if [ "$case" = rename ] || [ "$case" = transient ]; then
       if [ "$ticks" -eq 100 ]; then cp PRO/49/launch PRO/49/status; cp PRO/44/cmdline PRO/49/cmdline; fi
       if [ "$ticks" -eq 1400 ]; then
-        if [ "$case" = rename ]; then echo 'com.coolapk.market:xg_vip_service' > PRO/49/cmdline; else mv PRO/49/status PRO/49/gone; fi
+        if [ "$case" = rename ]; then echo 'org.example.market:xg_vip_service' > PRO/49/cmdline; else mv PRO/49/status PRO/49/gone; fi
       fi
     fi
     if [ "$case" = changed ] && [ "$ticks" -eq 500 ]; then echo "44 (changed) S 0" > PRO/44/stat; fi
@@ -202,27 +202,27 @@ sleep() {
    d=pro/str(id);d.mkdir()
    (d/'cmdline').write_bytes(name.encode()+b'\0')
    (d/'stat').write_text(f'{id} (weibo) S '+'0 '*18+'436 4\n')
-   (d/'status').write_text(f'Tgid: {id}\nUid: 10219 10219 10219 10219\n')
+   (d/'status').write_text(f'Tgid: {id}\nUid: 12002 12002 12002 12002\n')
    (d/'cgroup').write_text('0::/\n')
    (d/'exe').symlink_to('/system/bin/app_process64')
    (d/'attr').mkdir()
-   (d/'attr/current').write_text('u:r:untrusted_app:s0:c219,c256,c512,c768\x00' if case!='badctx' else 'u:r:system_server:s0')
+   (d/'attr/current').write_text('u:r:untrusted_app:s0:c210,c263,c512,c768\x00' if case!='badctx' else 'u:r:system_server:s0')
   if case in ['good','late','race','badlabel','foreign','ignored','loadfail','fallback','already','psfail','relaunch','gc_pid','gc_swap','gc_child','gc_member','gc_live','gc_hold','stop','hidden','hold']:
    for id in ['44','49']:(pro/id/'launch').rename(pro/id/'status')
   if case=='foreign':(pro/'44/cgroup').write_text('0::/other\n')
   if case in ['late','hold','postadd']:(pro/'62/status').rename(pro/'62/later')
   x=x.replace('set -uf',r'''
 pm() {
- echo 'package:com.coolapk.market uid:10268'
- echo 'package:com.sina.weibo uid:10219'
- if [ "$case" = shared ]; then echo 'package:shared uid:10219'; fi
+ echo 'package:org.example.market uid:12001'
+ echo 'package:com.sina.weibo uid:12002'
+ if [ "$case" = shared ]; then echo 'package:shared uid:12002'; fi
 }
 ps() {
  if [ "$case" = psfail ]; then return 1; fi
  echo "    1     0"
  for id in 44 49 61 62 63 65; do
    if [ -e "PRO/$id/status" ]; then
-     if [ "$id" = 44 ] || [ "$id" = 49 ] || [ "$id" = 65 ]; then echo "  $id  10268"; else echo " $id  10219"; fi
+     if [ "$id" = 44 ] || [ "$id" = 49 ] || [ "$id" = 65 ]; then echo "  $id  12001"; else echo " $id  12002"; fi
    fi
  done
 }
@@ -233,10 +233,10 @@ sleep() {
    return 0
  elif [ "$mode" = watch ]; then
     echo "$((720+i)).57 15" > PRO/uptime
-    for pair in 10268:44 10268:49 10219:61 10219:62 10219:63; do
+    for pair in 12001:44 12001:49 12002:61 12002:62 12002:63; do
       node="$root/uid_${pair%:*}/pid_${pair#*:}"
       v=1
-      if [ "$i" -ge 11 ] || { [ "$i" -ge 8 ] && [ "${pair%:*}" = 10219 ]; }; then v=0; fi
+      if [ "$i" -ge 11 ] || { [ "$i" -ge 8 ] && [ "${pair%:*}" = 12002 ]; }; then v=0; fi
       echo "$v" > "$node/cgroup.freeze"
       printf "populated 1\\nfrozen %s\\n" "$v" > "$node/cgroup.events"
     done
@@ -245,20 +245,20 @@ sleep() {
  elif [ "$1" -ge 3 ]; then
    if [ "$round" = 2 ]; then
      if [ "$case" = late ] || [ "$case" = hold ]; then mv PRO/62/later PRO/62/status; fi
-     if [ "$case" = hold ]; then echo 1 > "$root/uid_10219/pid_61/cgroup.freeze"; fi
+     if [ "$case" = hold ]; then echo 1 > "$root/uid_12002/pid_61/cgroup.freeze"; fi
      if [ "$case" = stop ]; then : > "$D/stop.fake-id"; fi
      if [ "$case" = relaunch ] || [ "${case%_*}" = gc ]; then
        mv PRO/44 PRO/65
        echo "0::/" > PRO/65/cgroup
-       printf 'populated 0\nfrozen 0\n' > "$root/uid_10268/pid_44/cgroup.events"
-       : > "$root/uid_10268/pid_44/cgroup.procs"
+       printf 'populated 0\nfrozen 0\n' > "$root/uid_12001/pid_44/cgroup.events"
+       : > "$root/uid_12001/pid_44/cgroup.procs"
      fi
    fi
-   if [ "$round" = 4 ] && [ "$case" = hold ]; then echo 0 > "$root/uid_10219/pid_61/cgroup.freeze"; fi
+   if [ "$round" = 4 ] && [ "$case" = hold ]; then echo 0 > "$root/uid_12002/pid_61/cgroup.freeze"; fi
    if [ "$round" = 2 ]; then echo '740.57 1' > PRO/uptime; fi
    if [ "$round" = 3 ]; then
      echo '778.57 1' > PRO/uptime
-     z="$root/uid_10268/pid_44"
+     z="$root/uid_12001/pid_44"
      case "$case" in
        gc_hold) echo 1 > "$z/cgroup.freeze" ;;
        gc_live) echo 'populated 1' > "$z/cgroup.events" ;;
@@ -295,13 +295,13 @@ set -uf'''.replace('PRO/',str(pro)+'/'))
   x=x.replace('set -uf','''
 settings() { if [ "$case" = ime ]; then echo org.example.reader/.Ime; else echo org.keyboard/.Ime; fi; }
 cmd() { echo org.launcher/.Launcher; }
-set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:com.sina.weibo uid:10219'\n echo 'package:org.example.reader uid:11002'")
+set -uf''').replace(" echo 'package:com.sina.weibo uid:12002'", " echo 'package:com.sina.weibo uid:12002'\n echo 'package:org.example.reader uid:11002'")
   if case in ('extra','ime','widget'):
    r=pro/'75';r.mkdir()
    (r/'status').write_text('Uid: 11002 11002 11002 11002\n')
    (r/'stat').write_text('75 (App) S '+'0 '*18+'765 1\n')
-   if case=='widget': x=x.replace('org.example.reader','com.jingdong.app.mall')
-   (r/'cmdline').write_bytes(b'com.jingdong.app.mall:widgetProcess\x00' if case=='widget' else b'org.example.reader\x00')
+   if case=='widget': x=x.replace('org.example.reader','org.example.store')
+   (r/'cmdline').write_bytes(b'org.example.store:widgetProcess\x00' if case=='widget' else b'org.example.reader\x00')
    (r/'cgroup').write_text('0::/\n')
   x=x.replace('if [ "$round" = 3 ]; then echo', 'if false; then echo').replace('elif [ "$1" -ge 3 ]; then','elif [ "$1" -ge 1 ]; then echo "$((720+round*40)).57 1" > '+str(pro)+'/uptime')
   if case in ['beta','r6','wrongver']:
@@ -309,33 +309,33 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
   x=x.replace('old='+str(t)+'\n','old='+str(t/'old')+'\n')
   if case in pupu_cases+reuse_cases:
    pkg='org.example.different' if case=='pupu_otherapp' else 'com.pupumall.customer'
-   x=x.replace("echo 'package:org.example.reader uid:11002'",f"echo 'package:{pkg} uid:10231'")
-   if case=='pupu_shared':x=x.replace('= shared ]','= pupu_shared ]').replace('package:shared uid:10219','package:shared uid:10231')
+   x=x.replace("echo 'package:org.example.reader uid:11002'",f"echo 'package:{pkg} uid:12003'")
+   if case=='pupu_shared':x=x.replace('= shared ]','= pupu_shared ]').replace('package:shared uid:12002','package:shared uid:12003')
    for pid in [61,62,63]:(pro/str(pid)/'status').rename(pro/str(pid)/'off')
-   main=8974 if case!='pupu_reverse' else 18974
-   for pid,ppid,name in [(8997,main,pkg),(9445,main,'top'),(main,755,pkg)]:
+   main=5101 if case!='pupu_reverse' else 15101
+   for pid,ppid,name in [(5102,main,pkg),(5103,main,'top'),(main,501,pkg)]:
     if case=='pupu_single' and pid!=main:continue
-    if case=='pupu_independent' and pid==8997:ppid=755
-    if case=='pupu_unknown' and pid==9445:name='other'
-    if case=='pupu_badparent' and pid==9445:ppid=8997
+    if case=='pupu_independent' and pid==5102:ppid=501
+    if case=='pupu_unknown' and pid==5103:name='other'
+    if case=='pupu_badparent' and pid==5103:ppid=5102
     if case=='pupu_orphan' and pid==main:ppid=1
     q=pro/str(pid);(q/'attr').mkdir(parents=True)
-    (q/'attr/current').write_bytes(b'u:r:system_server:s0' if case=='pupu_label' and pid==main else b'u:r:untrusted_app:s0:c231,c256,c512,c768\0')
-    (q/'exe').symlink_to('/system/bin/app_process64' if pid!=9445 else '/system/bin/toybox')
+    (q/'attr/current').write_bytes(b'u:r:system_server:s0' if case=='pupu_label' and pid==main else b'u:r:untrusted_app:s0:c211,c263,c512,c768\0')
+    (q/'exe').symlink_to('/system/bin/app_process64' if pid!=5103 else '/system/bin/toybox')
     (q/'cmdline').write_bytes(name.encode()+b'\0secret\0')
-    last=0 if case=='pupu_cred' and pid==9445 else 10231
-    (q/'status').write_text(f'Tgid: {pid}\nPPid: {ppid}\nUid: 10231 10231 10231 {last}\n')
+    last=0 if case=='pupu_cred' and pid==5103 else 12003
+    (q/'status').write_text(f'Tgid: {pid}\nPPid: {ppid}\nUid: 12003 12003 12003 {last}\n')
     (q/'stat').write_text(f'{pid} (proc) S '+'0 '*18+f'{pid+1} 0 0\n')
-    (q/'cgroup').write_text('0::/other\n' if case=='pupu_foreign' and pid==9445 else '0::/\n')
+    (q/'cgroup').write_text('0::/other\n' if case=='pupu_foreign' and pid==5103 else '0::/\n')
    if case in ('pupu_startup','pupu_still'):
-    for n,pp in [(25902,755),(25943,25902)]:
+    for n,pp in [(5201,501),(5202,5201)]:
      q=pro/str(n);q.mkdir()
-     (q/'status').write_text(f'Tgid: {n}\nPPid: {pp}\nUid: 10231 10231 10231 10231\n')
+     (q/'status').write_text(f'Tgid: {n}\nPPid: {pp}\nUid: 12003 12003 12003 12003\n')
      (q/'cmdline').write_bytes(b'com.pupumall.customer:tongdun\0')
      (q/'stat').write_text(f'{n} (proc) S '+'0 '*18+f'{n+1} 0 0\n')
      (q/'cgroup').write_text('0::/\n')
     if case=='pupu_startup':
-     x=x.replace('  batch_cs=$cs',f'  if [ "$round" = 3 ]; then mv {pro}/25902/status {pro}/25902/off; mv {pro}/25943/status {pro}/25943/off; fi\n  batch_cs=$cs')
+     x=x.replace('  batch_cs=$cs',f'  if [ "$round" = 3 ]; then mv {pro}/5201/status {pro}/5201/off; mv {pro}/5202/status {pro}/5202/off; fi\n  batch_cs=$cs')
    if case=='pupu_young':
     x=x.replace('720+round*40','720+round*2')
     (pro/str(main)/'stat').write_text(f'{main} (proc) S '+'0 '*18+'72000 0 0\n')
@@ -345,7 +345,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
    # Simulate a journaled, already running UID alongside the Pupu family.
    (se/'access').write_text(access('ffffffff'))
    (pro/'44/launch').rename(pro/'44/status')
-   (view/'uid_10268').symlink_to(parent)
+   (view/'uid_12001').symlink_to(parent)
    leaf=parent/'pid_44'
    leaf.mkdir(parents=True)
    for directory in [parent,leaf]:
@@ -353,11 +353,11 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
     (directory/'cgroup.events').write_text('populated 1\nfrozen 0\n')
     (directory/'cgroup.freeze').write_text('0\n')
     (directory/'cgroup.procs').write_text('44\n' if directory==leaf else '')
-   (pro/'44/cgroup').write_text('0::/uid_10268/pid_44\n')
-   (t/'tree.fake-id.10268').write_text(f'com.coolapk.market {parent.stat().st_dev}:{parent.stat().st_ino}\n')
+   (pro/'44/cgroup').write_text('0::/uid_12001/pid_44\n')
+   (t/'tree.fake-id.12001').write_text(f'org.example.market {parent.stat().st_dev}:{parent.stat().st_ino}\n')
    if case=='reuse_partial':
     (pro/'49/launch').rename(pro/'49/status')
-    (pro/'49/cmdline').write_bytes(b'com.coolapk.market:xg_vip_service\0')
+    (pro/'49/cmdline').write_bytes(b'org.example.market:xg_vip_service\0')
    inject=''
    if case=='reuse_gone':
     inject=f'mv {pro}/44 {pro}/exited; : > {leaf}/cgroup.procs; echo "populated 0\nfrozen 0" > {leaf}/cgroup.events'
@@ -421,7 +421,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
      print(a.stdout)
      if case=='reuse_badview':
       assert a.returncode!=0 and 'Bad PID view' in a.stderr and not (t/'stop.fake-id').exists() and previous.poll() is None
-      print('HANDOFF bad view retained RC5.2 PASS')
+      print('HANDOFF bad view retained RC5.4 PASS')
       return
      assert a.returncode==0 and 'RC5.4_STOPPED' in a.stdout and 'BRIDGE_READY v1.0.0-beta.1' in logfile.read_text()
      previous.wait(timeout=5)
@@ -431,7 +431,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
       time.sleep(0.25)
      assert 'INACTIVE' in run('stop').stdout
      result=logfile.read_text()
-     assert 'PREFLIGHT_DEFER com.coolapk.market' in result and 'AUTO_READY com.pupumall.customer main=8974 count=1' in result and 'JOIN pid=44 ' not in result and 'JOIN pid=8997 ' not in result and 'JOIN pid=9445 ' not in result,result
+     assert 'PREFLIGHT_DEFER org.example.market' in result and 'AUTO_READY com.pupumall.customer main=5101 count=1' in result and 'JOIN pid=44 ' not in result and 'JOIN pid=5102 ' not in result and 'JOIN pid=5103 ' not in result,result
      print('HANDOFF RC5.4 stale PID + Pupu PASS')
     finally:
      if previous.poll() is None:
@@ -454,20 +454,20 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
     assert a.returncode!=0 and 'BRIDGE_READY' not in a.stdout and 'JOIN pid=' not in a.stdout,(a.stdout,a.stderr)
     assert ('Bad PID view' if case=='reuse_badview' else 'Unexpected subtree') in a.stderr
    else:
-    assert a.returncode==0 and 'AUTO_READY com.pupumall.customer main=8974 count=1' in a.stdout,(a.stdout,a.stderr)
+    assert a.returncode==0 and 'AUTO_READY com.pupumall.customer main=5101 count=1' in a.stdout,(a.stdout,a.stderr)
     if case=='reuse_partial':
-     assert 'JOIN pid=44 ' not in a.stdout and a.stdout.count('JOIN pid=49 ')==1 and 'AUTO_READY com.coolapk.market main=44 count=2' in a.stdout,(a.stdout,a.stderr)
+     assert 'JOIN pid=44 ' not in a.stdout and a.stdout.count('JOIN pid=49 ')==1 and 'AUTO_READY org.example.market main=44 count=2' in a.stdout,(a.stdout,a.stderr)
      print(case,'PASS')
      return
-    assert 'PREFLIGHT_RESCAN com.coolapk.market uid=10268' in a.stdout
-    assert 'JOIN pid=44 ' not in a.stdout and 'JOIN pid=8997 ' not in a.stdout and 'JOIN pid=9445 ' not in a.stdout
+    assert 'PREFLIGHT_RESCAN org.example.market uid=12001' in a.stdout
+    assert 'JOIN pid=44 ' not in a.stdout and 'JOIN pid=5102 ' not in a.stdout and 'JOIN pid=5103 ' not in a.stdout
     if case=='reuse_gone':
-     assert 'REUSE com.coolapk.market uid=10268 count=0' in a.stdout
+     assert 'REUSE org.example.market uid=12001 count=0' in a.stdout
     else:
-     assert 'PREFLIGHT_DEFER com.coolapk.market uid=10268' in a.stdout
+     assert 'PREFLIGHT_DEFER org.example.market uid=12001' in a.stdout
      if case=='reuse_recovered':
-      assert 'REUSE_RECOVERED com.coolapk.market' in a.stdout and 'AUTO_READY com.coolapk.market' in a.stdout
-     else:assert 'AUTO_READY com.coolapk.market' not in a.stdout
+      assert 'REUSE_RECOVERED org.example.market' in a.stdout and 'AUTO_READY org.example.market' in a.stdout
+     else:assert 'AUTO_READY org.example.market' not in a.stdout
     if case=='reuse_pin':assert 'UID binding changed' in a.stderr
     if case=='reuse_mixed':assert (leaf/'cgroup.procs').read_text()=='44\n900\n'
     if case in ('reuse_gone','reuse_identity','reuse_recovered'):print('\n'.join(y for y in a.stdout.splitlines() if y.startswith(('PREFLIGHT_', 'BRIDGE_READY','AUTO_READY','REUSE'))))
@@ -477,20 +477,20 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
    yes=case in ('pupu','pupu_reverse','pupu_single','pupu_startup','pupu_young')
    if case in ('pupu_startup','pupu_still','pupu_young'):
     assert 'reason=startup' in a.stdout and 'JOIN pid=259' not in a.stdout,(a.stdout,a.stderr)
-    if case!='pupu_still':assert 'PAIR_JOIN main=8974 child=8997' in a.stdout,(a.stdout,a.stderr)
-   tree=root/'uid_10231'
+    if case!='pupu_still':assert 'PAIR_JOIN main=5101 child=5102' in a.stdout,(a.stdout,a.stderr)
+   tree=root/'uid_12003'
    assert a.returncode==0,(a.stdout,a.stderr)
-   assert 'JOIN pid=9445' not in a.stdout and 'JOIN pid=8997' not in a.stdout
-   assert not (tree/'pid_9445').exists() and not (tree/'pid_8997').exists()
+   assert 'JOIN pid=5103' not in a.stdout and 'JOIN pid=5102' not in a.stdout
+   assert not (tree/'pid_5103').exists() and not (tree/'pid_5102').exists()
    if yes:
     assert f'AUTO_READY {pkg} main={main} count=1' in a.stdout,(case,a.stdout,a.stderr)
-    assert (tree/f'pid_{main}/cgroup.procs').read_text().split()==([str(main)] if case=='pupu_single' else [str(main),'8997'])
+    assert (tree/f'pid_{main}/cgroup.procs').read_text().split()==([str(main)] if case=='pupu_single' else [str(main),'5102'])
     if case=='pupu':
      print(a.stdout[-750:])
-     for id in ['9445']: assert (pro/id/'cgroup').read_text()=='0::/\n'
-     assert f'PAIR_JOIN main={main} child=8997' in a.stdout
-     (pro/'9445/cgroup').write_text(f'0::/uid_10231/pid_{main}\n')
-     (tree/f'pid_{main}/cgroup.procs').write_text(f'9445\n8997\n{main}\n')
+     for id in ['5103']: assert (pro/id/'cgroup').read_text()=='0::/\n'
+     assert f'PAIR_JOIN main={main} child=5102' in a.stdout
+     (pro/'5103/cgroup').write_text(f'0::/uid_12003/pid_{main}\n')
+     (tree/f'pid_{main}/cgroup.procs').write_text(f'5103\n5102\n{main}\n')
      a=run('worker')
      assert a.returncode==0 and 'REUSE com.pupumall.customer' in a.stdout and 'JOIN pid=' not in a.stdout,(a.stdout,a.stderr)
    else:
@@ -520,7 +520,7 @@ set -uf''').replace(" echo 'package:com.sina.weibo uid:10219'", " echo 'package:
   print(case,"PASS")
 with tempfile.TemporaryDirectory() as tmp:
  scanner=Path(tmp).resolve()/'scan-auto'
- subprocess.run(['gcc','-DHOST_TEST','-Wall','-Wextra','-Werror','-O2','src/cfscan.c','-o',str(scanner)],check=True)
+ subprocess.run(['gcc','-DHOST_TEST','-DTEST_IMAGE_INDEX=2002','-Wall','-Wextra','-Werror','-O2','src/cfscan.c','-o',str(scanner)],check=True)
  for case,expect in tests+more:
   if len(sys.argv)>1 and case not in sys.argv:continue
   run_case(case,expect,scanner,tmp)
